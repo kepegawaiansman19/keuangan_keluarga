@@ -749,7 +749,12 @@
           if (data.status === 'ok') {
             if (!silent) showToast('Seluruh data berhasil dikirim ke Google Sheets!', 'success');
           } else if (!silent) {
-            showToast('Gagal sinkron: ' + (data.message || 'Error'), 'error');
+            const msg = data.message || 'Error';
+            if (msg.includes('tidak dikenal')) {
+              showToast('Code.gs di Apps Script masih versi lama. Update Code.gs & Deploy Versi Baru!', 'error');
+            } else {
+              showToast('Gagal sinkron: ' + msg, 'error');
+            }
           }
         } catch (err) {
           if (!silent) showToast('Gagal menghubungi Sheets. Pastikan Code.gs terbaru sudah di-deploy ulang.', 'error');
