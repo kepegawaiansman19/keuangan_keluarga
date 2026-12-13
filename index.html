@@ -484,12 +484,15 @@
         ];
       }
 
+      const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbw-23rqNX5pzHqdncasqur76L-EZVzY8yUe3L7XccGDsbcU5YADr1GWzIjtABswEeBB/exec';
+      const DEFAULT_GEMINI_KEY = 'AQ.Ab8RN6IAS60tWRsoMLpNnHMTnmiToh4Ty14T6e4FthYTzKlKLg';
+
       let state = {
         banks: JSON.parse(JSON.stringify(DEFAULT_BANKS)),
         categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
         transactions: getSampleTransactions(),
-        sheetsUrl: '',
-        geminiKey: ''
+        sheetsUrl: DEFAULT_SHEETS_URL,
+        geminiKey: DEFAULT_GEMINI_KEY
       };
 
       function loadState() {
@@ -500,8 +503,8 @@
             if (Array.isArray(parsed.banks) && parsed.banks.length) state.banks = parsed.banks;
             if (Array.isArray(parsed.categories) && parsed.categories.length) state.categories = parsed.categories;
             if (Array.isArray(parsed.transactions)) state.transactions = parsed.transactions;
-            if (typeof parsed.sheetsUrl === 'string') state.sheetsUrl = parsed.sheetsUrl;
-            if (typeof parsed.geminiKey === 'string') state.geminiKey = parsed.geminiKey;
+            if (typeof parsed.sheetsUrl === 'string' && parsed.sheetsUrl.trim()) state.sheetsUrl = parsed.sheetsUrl;
+            if (typeof parsed.geminiKey === 'string' && parsed.geminiKey.trim()) state.geminiKey = parsed.geminiKey;
           }
         } catch (e) {
           // Fallback to in-memory state if localStorage is restricted
@@ -1232,17 +1235,10 @@
         showToast('Rekening bank ditambahkan!', 'success');
       });
 
-      document.getElementById('btn-save-sync').addEventListener('click', async () => {
-        const url = document.getElementById('cfg-sheets-url').value.trim();
-        state.sheetsUrl = url;
-        saveState();
-        updateSyncStatusUI();
-        if (!url) {
-          showToast('URL Sheets dikosongkan (Mode Lokal)');
-          return;
-        }
+      async function syncFromSheets(silent = false) {
+        if (!state.sheetsUrl) return;
         try {
-          const res = await fetch(`${url}?action=getAll`);
+          const res = await fetch(`${state.sheetsUrl}?action=getAll`);
           const data = await res.json();
           if (data.status === 'ok') {
             if (Array.isArray(data.transaksi)) {
@@ -1262,14 +1258,29 @@
               }));
             }
             saveState();
-            renderSettings();
-            showToast('Berhasil sinkronisasi data dari Google Sheets!', 'success');
-          } else {
+            populateFormSelects();
+            renderDashboard();
+            if (!document.getElementById('view-pengaturan').classList.contains('hidden')) renderSettings();
+            if (!document.getElementById('view-riwayat').classList.contains('hidden')) renderHistory();
+            if (!silent) showToast('Berhasil sinkronisasi data dari Google Sheets!', 'success');
+          } else if (!silent) {
             showToast('Respon Sheets: ' + (data.message || 'Error'), 'error');
           }
         } catch (err) {
-          showToast('URL disimpan. Pastikan deployment Apps Script berakses "Anyone".', 'info');
+          if (!silent) showToast('URL disimpan. Pastikan deployment Apps Script berakses "Anyone".', 'info');
         }
+      }
+
+      document.getElementById('btn-save-sync').addEventListener('click', async () => {
+        const url = document.getElementById('cfg-sheets-url').value.trim();
+        state.sheetsUrl = url;
+        saveState();
+        updateSyncStatusUI();
+        if (!url) {
+          showToast('URL Sheets dikosongkan (Mode Lokal)');
+          return;
+        }
+        await syncFromSheets(false);
       });
 
       document.getElementById('btn-push-settings').addEventListener('click', async () => {
@@ -1321,6 +1332,7 @@
       populateFormSelects();
       renderDashboard();
       if (typeof lucide !== 'undefined') lucide.createIcons();
+      if (state.sheetsUrl) syncFromSheets(true);
     })();
   </script>
 </body>
