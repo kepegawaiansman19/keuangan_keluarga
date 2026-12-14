@@ -82,6 +82,9 @@
           <button type="button" id="btn-dash-sync" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition" title="Kirim seluruh data lokal ke Google Sheets">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sinkron Sheets
           </button>
+          <button type="button" id="btn-quick-transfer" class="bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Transfer
+          </button>
           <button type="button" id="btn-quick-input" class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition">
             <i data-lucide="plus" class="w-4 h-4"></i> Catat Transaksi
           </button>
@@ -260,34 +263,53 @@
           <h2 class="text-base font-semibold text-slate-900 mb-4">Catat Pemasukan / Pengeluaran</h2>
 
           <form id="tx-form" class="space-y-4">
-            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
-              <button type="button" id="type-btn-pengeluaran" class="py-2.5 rounded-lg text-sm font-semibold transition bg-rose-600 text-white shadow-sm">
+            <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
+              <button type="button" id="type-btn-pengeluaran" class="py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-rose-600 text-white shadow-sm">
                 Pengeluaran (-)
               </button>
-              <button type="button" id="type-btn-pemasukan" class="py-2.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+              <button type="button" id="type-btn-pemasukan" class="py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
                 Pemasukan (+)
+              </button>
+              <button type="button" id="type-btn-transfer" class="py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+                Transfer (&#8644;)
               </button>
             </div>
             <input type="hidden" id="tx-tipe" value="Pengeluaran" />
             <input type="hidden" id="tx-sumber-input" value="Manual" />
+
+            <!-- Transfer-only fields -->
+            <div id="transfer-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-xl bg-sky-50/70 border border-sky-200">
+              <div>
+                <label for="tx-transfer-from" class="block text-xs font-medium text-slate-700 mb-1">Dari Akun (Sumber)</label>
+                <select id="tx-transfer-from" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-600"></select>
+              </div>
+              <div>
+                <label for="tx-transfer-to" class="block text-xs font-medium text-slate-700 mb-1">Ke Akun (Tujuan)</label>
+                <select id="tx-transfer-to" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-600"></select>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="tx-transfer-admin" class="block text-xs font-medium text-slate-700 mb-1">Biaya Admin (Rp, opsional)</label>
+                <input type="number" id="tx-transfer-admin" min="0" value="0" placeholder="0 jika gratis / BI-FAST" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-600" />
+              </div>
+            </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label for="tx-tanggal" class="block text-xs font-medium text-slate-700 mb-1">Tanggal Transaksi</label>
                 <input type="date" id="tx-tanggal" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
               </div>
-              <div>
-                <label for="tx-bank" class="block text-xs font-medium text-slate-700 mb-1">Rekening Bank</label>
+              <div id="tx-bank-wrap">
+                <label for="tx-bank" class="block text-xs font-medium text-slate-700 mb-1">Rekening / Akun</label>
                 <select id="tx-bank" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"></select>
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
+              <div id="tx-kategori-wrap">
                 <label for="tx-kategori" id="tx-kategori-label" class="block text-xs font-medium text-slate-700 mb-1">Kategori Pengeluaran</label>
                 <select id="tx-kategori" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"></select>
               </div>
-              <div>
+              <div id="tx-nominal-wrap">
                 <label for="tx-nominal" class="block text-xs font-medium text-slate-700 mb-1">Nominal (Rp)</label>
                 <input type="number" id="tx-nominal" min="1" step="1" required placeholder="Contoh: 150000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
                 <div class="flex flex-wrap gap-1.5 mt-1.5">
@@ -589,7 +611,8 @@
         { id: 'BANK-01', nama: 'Bank BJB', pemilik: 'Keluarga', saldo_awal: 0, keterangan: 'Rekening utama Bank BJB' },
         { id: 'BANK-02', nama: 'Bank Jago', pemilik: 'Keluarga', saldo_awal: 0, keterangan: 'Rekening operasional Bank Jago' },
         { id: 'BANK-03', nama: 'Seabank (Saya)', pemilik: 'Saya', saldo_awal: 0, keterangan: 'Rekening Seabank pribadi saya' },
-        { id: 'BANK-04', nama: 'Seabank (Istri)', pemilik: 'Istri', saldo_awal: 0, keterangan: 'Rekening Seabank milik istri' }
+        { id: 'BANK-04', nama: 'Seabank (Istri)', pemilik: 'Istri', saldo_awal: 0, keterangan: 'Rekening Seabank milik istri' },
+        { id: 'BANK-05', nama: 'Uang Tunai', pemilik: 'Keluarga', saldo_awal: 0, keterangan: 'Dompet uang tunai keluarga' }
       ];
 
       const DEFAULT_CATEGORIES = [
@@ -649,6 +672,9 @@
             if (Array.isArray(parsed.hutang)) state.hutang = parsed.hutang;
             if (typeof parsed.sheetsUrl === 'string' && parsed.sheetsUrl.trim()) state.sheetsUrl = parsed.sheetsUrl;
             if (typeof parsed.geminiKey === 'string' && parsed.geminiKey.trim()) state.geminiKey = parsed.geminiKey;
+          }
+          if (!state.banks.some(b => b.nama.toLowerCase() === 'uang tunai')) {
+            state.banks.push({ id: 'BANK-05', nama: 'Uang Tunai', pemilik: 'Keluarga', saldo_awal: 0, keterangan: 'Dompet uang tunai keluarga' });
           }
         } catch (e) {}
       }
@@ -839,7 +865,8 @@
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
-      document.getElementById('btn-quick-input').addEventListener('click', () => switchTab('input'));
+      document.getElementById('btn-quick-input').addEventListener('click', () => { switchTab('input'); setTxType('Pengeluaran'); });
+      document.getElementById('btn-quick-transfer').addEventListener('click', () => { switchTab('input'); setTxType('Transfer'); });
       document.getElementById('btn-manage-banks').addEventListener('click', () => switchTab('pengaturan'));
       document.getElementById('btn-see-all-history').addEventListener('click', () => switchTab('riwayat'));
       document.getElementById('btn-dash-to-goals').addEventListener('click', () => switchTab('goals-hutang'));
@@ -906,6 +933,7 @@
 
         let totalMasuk = 0, countMasuk = 0, totalKeluar = 0, countKeluar = 0;
         filteredTx.forEach(t => {
+          if (t.kategori === 'Transfer Masuk' || t.kategori === 'Transfer Keluar') return;
           const nom = Number(t.nominal) || 0;
           if (t.tipe === 'Pemasukan') { totalMasuk += nom; countMasuk++; }
           else { totalKeluar += nom; countKeluar++; }
@@ -1006,9 +1034,10 @@
           }).join('');
         }
 
-        // Cashflow Chart
+        // Cashflow Chart (non-transfer)
         const dateMap = {};
         filteredTx.forEach(t => {
+          if (t.kategori === 'Transfer Masuk' || t.kategori === 'Transfer Keluar') return;
           const d = t.tanggal || 'Tanpa Tanggal';
           if (!dateMap[d]) dateMap[d] = { in: 0, out: 0 };
           if (t.tipe === 'Pemasukan') dateMap[d].in += Number(t.nominal) || 0;
@@ -1037,7 +1066,7 @@
         // Category Chart
         const catType = document.getElementById('chart-cat-type').value;
         const catMap = {};
-        filteredTx.filter(t => t.tipe === catType).forEach(t => {
+        filteredTx.filter(t => t.tipe === catType && t.kategori !== 'Transfer Masuk' && t.kategori !== 'Transfer Keluar').forEach(t => {
           catMap[t.kategori] = (catMap[t.kategori] || 0) + (Number(t.nominal) || 0);
         });
         const catLabels = Object.keys(catMap);
@@ -1094,21 +1123,46 @@
         document.getElementById('tx-tipe').value = tipe;
         const btnOut = document.getElementById('type-btn-pengeluaran');
         const btnIn = document.getElementById('type-btn-pemasukan');
+        const btnTrf = document.getElementById('type-btn-transfer');
         const label = document.getElementById('tx-kategori-label');
+        const trfFields = document.getElementById('transfer-fields');
+        const bankWrap = document.getElementById('tx-bank-wrap');
+        const katWrap = document.getElementById('tx-kategori-wrap');
+        const nomWrap = document.getElementById('tx-nominal-wrap');
 
-        if (tipe === 'Pengeluaran') {
-          btnOut.className = 'py-2.5 rounded-lg text-sm font-semibold transition bg-rose-600 text-white shadow-sm';
-          btnIn.className = 'py-2.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
-          label.textContent = 'Kategori Pengeluaran';
+        const inactiveCls = 'py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        btnOut.className = inactiveCls;
+        btnIn.className = inactiveCls;
+        btnTrf.className = inactiveCls;
+
+        if (tipe === 'Transfer') {
+          btnTrf.className = 'py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-sky-700 text-white shadow-sm';
+          trfFields.classList.remove('hidden');
+          bankWrap.classList.add('hidden');
+          katWrap.classList.add('hidden');
+          nomWrap.classList.add('sm:col-span-2');
+          document.getElementById('tx-bank').required = false;
+          document.getElementById('tx-kategori').required = false;
         } else {
-          btnIn.className = 'py-2.5 rounded-lg text-sm font-semibold transition bg-emerald-600 text-white shadow-sm';
-          btnOut.className = 'py-2.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
-          label.textContent = 'Sumber Pemasukan (Gaji, Bonus, dll.)';
+          trfFields.classList.add('hidden');
+          bankWrap.classList.remove('hidden');
+          katWrap.classList.remove('hidden');
+          nomWrap.classList.remove('sm:col-span-2');
+          document.getElementById('tx-bank').required = true;
+          document.getElementById('tx-kategori').required = true;
+          if (tipe === 'Pengeluaran') {
+            btnOut.className = 'py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-rose-600 text-white shadow-sm';
+            label.textContent = 'Kategori Pengeluaran';
+          } else {
+            btnIn.className = 'py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-emerald-600 text-white shadow-sm';
+            label.textContent = 'Sumber Pemasukan (Gaji, Bonus, dll.)';
+          }
+          populateCategoryDropdown(tipe);
         }
-        populateCategoryDropdown(tipe);
       }
 
       function populateCategoryDropdown(tipe) {
+        if (tipe === 'Transfer') return;
         const sel = document.getElementById('tx-kategori');
         const list = state.categories.filter(c => c.tipe === tipe);
         sel.innerHTML = list.map(c => `<option value="${c.nama}">${c.ikon} ${c.nama}</option>`).join('');
@@ -1116,13 +1170,19 @@
 
       function populateFormSelects() {
         const bankOpts = state.banks.map(b => `<option value="${b.nama}">${b.nama} (${b.pemilik})</option>`).join('');
-        ['tx-bank', 'goal-bank', 'hutang-bank'].forEach(id => {
+        ['tx-bank', 'tx-transfer-from', 'tx-transfer-to', 'goal-bank', 'hutang-bank'].forEach(id => {
           const el = document.getElementById(id);
           if (!el) return;
           const prev = el.value;
           el.innerHTML = bankOpts;
           if (prev && state.banks.some(b => b.nama === prev)) el.value = prev;
         });
+        const toEl = document.getElementById('tx-transfer-to');
+        if (toEl && !toEl.dataset.initDone && state.banks.length > 1) {
+          const cashBank = state.banks.find(b => b.nama.toLowerCase() === 'uang tunai');
+          toEl.value = cashBank ? cashBank.nama : state.banks[1].nama;
+          toEl.dataset.initDone = '1';
+        }
 
         if (!document.getElementById('tx-tanggal').value) {
           document.getElementById('tx-tanggal').value = getTodayISO();
@@ -1132,6 +1192,7 @@
 
       document.getElementById('type-btn-pengeluaran').addEventListener('click', () => setTxType('Pengeluaran'));
       document.getElementById('type-btn-pemasukan').addEventListener('click', () => setTxType('Pemasukan'));
+      document.getElementById('type-btn-transfer').addEventListener('click', () => setTxType('Transfer'));
 
       document.querySelectorAll('.quick-amt').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1167,14 +1228,57 @@
 
       document.getElementById('tx-form').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const tipe = document.getElementById('tx-tipe').value;
+        const tanggal = document.getElementById('tx-tanggal').value;
+        const nominal = Number(document.getElementById('tx-nominal').value);
+        const ket = document.getElementById('tx-keterangan').value.trim();
+
+        if (tipe === 'Transfer') {
+          const fromBank = document.getElementById('tx-transfer-from').value;
+          const toBank = document.getElementById('tx-transfer-to').value;
+          const adminFee = Number(document.getElementById('tx-transfer-admin').value) || 0;
+          if (fromBank === toBank) {
+            showToast('Akun sumber dan tujuan transfer tidak boleh sama!', 'error');
+            return;
+          }
+          const stamp = Date.now().toString().slice(-5);
+          const nowIso = new Date().toISOString();
+          state.transactions.unshift(
+            {
+              id: `TRF-IN-${stamp}`, tanggal, tipe: 'Pemasukan', kategori: 'Transfer Masuk',
+              akun_bank: toBank, nominal, keterangan: `Transfer dari ${fromBank}${ket ? ' — ' + ket : ''}`,
+              sumber_input: 'Transfer', waktu_input: nowIso
+            },
+            {
+              id: `TRF-OUT-${stamp}`, tanggal, tipe: 'Pengeluaran', kategori: 'Transfer Keluar',
+              akun_bank: fromBank, nominal, keterangan: `Transfer ke ${toBank}${ket ? ' — ' + ket : ''}`,
+              sumber_input: 'Transfer', waktu_input: nowIso
+            }
+          );
+          if (adminFee > 0) {
+            state.transactions.unshift({
+              id: `TRF-ADM-${stamp}`, tanggal, tipe: 'Pengeluaran', kategori: 'Lainnya',
+              akun_bank: fromBank, nominal: adminFee, keterangan: `Biaya Admin Transfer ke ${toBank}`,
+              sumber_input: 'Transfer', waktu_input: nowIso
+            });
+          }
+          saveState();
+          document.getElementById('tx-nominal').value = '';
+          document.getElementById('tx-transfer-admin').value = '0';
+          document.getElementById('tx-keterangan').value = '';
+          await syncAllToSheets(true);
+          showToast(`Transfer ${formatRp(nominal)} dari ${fromBank} ke ${toBank} berhasil!`, 'success');
+          return;
+        }
+
         const tx = {
           id: 'TX-' + Date.now().toString().slice(-6),
-          tanggal: document.getElementById('tx-tanggal').value,
-          tipe: document.getElementById('tx-tipe').value,
+          tanggal,
+          tipe,
           kategori: document.getElementById('tx-kategori').value,
           akun_bank: document.getElementById('tx-bank').value,
-          nominal: Number(document.getElementById('tx-nominal').value),
-          keterangan: document.getElementById('tx-keterangan').value.trim(),
+          nominal,
+          keterangan: ket,
           sumber_input: document.getElementById('tx-sumber-input').value || 'Manual',
           waktu_input: new Date().toISOString()
         };
